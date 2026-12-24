@@ -1,6 +1,7 @@
 import os
 import datetime
 import random
+import re
 
 import logging
 from logging import Logger
@@ -13,6 +14,10 @@ from slack_sdk.models import views, blocks
 from slack_sdk.models.blocks import RichTextElementParts
 
 logging.basicConfig(level=logging.DEBUG)
+
+skavvy_channel = "C0CDW7Q3PHC"
+skavvy_user = "U0B9CNMH1JL"
+skavvy_usergroup = "S0CRBRKJ2B1"
 
 # Like Slackbot Pingwords! Except, not really.
 reply_dict: dict[str, tuple[list[str],list[str]]] = {
@@ -42,42 +47,21 @@ reply_dict: dict[str, tuple[list[str],list[str]]] = {
     )
 }
 
-# Initialization
-app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
+app = App(logger=logging.getLogger("Owlery"),name="Owlery",token=os.environ.get("SLACK_BOT_TOKEN"))
 
-SocketModeHandler(app).connect()
-
-@app.event("message")
-def message_sent_callback(event: dict, say):
-    if event["channel_type"] != "channel":
-        return
+@app.message(re.compile(r".*"))
+def message_handler(say, context):
+    sleeping: bool    = datetime.datetime.now().hour < 22 and datetime.datetime.now().hour > 6
+    message: str      = '\n'.join(context["matches"])
+    user_id: str      = context["user_id"]
+    client: WebClient = context["client"]
     
-    channel = event["channel"]
-    
-    now = datetime.datetime.now()
-    awake = (now.hour < 22) and (now.hour > 6)
-    
-    if "<!channel>" in event["text"] or "<!subteam^S0CRBRKJ2B1>" in event["text"]:
-        say(
-            channel=channel,
-            text=":threadparrot:"
-        )
-        return
-    
-    for message in reply_dict:
-        print(message)
-        responses = reply_dict[message]
-        if message in event["text"]:
-            if awake:
-                say(
-                    channel=channel,
-                    text=random.choice(responses[0])
-                )
+    for try_message in reply_dict:
+        responses = reply_dict[try_message]
+        if try_message == message:
+            if not sleeping:
+                say(responses[0])
             else:
-                if responses[1] == [""]:
-                    continue
-                say(
-                    channel=channel,
-                    text=random.choice(responses[1])
-                )
-            break
+                say(responses[1])
+
+SocketModeHandler(app).start()
