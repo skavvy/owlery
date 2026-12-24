@@ -14,7 +14,6 @@ def app_home_opened_callback(client: WebClient, event: dict, logger: Logger):
             return
     
     now = datetime.datetime.now()
-    # is_sleeping = (now.hour < 22) or (now.hour > 6)
     awake = (now.hour < 22) and (now.hour > 6)
 
     try:
