@@ -8,6 +8,7 @@ from logging import Logger
 
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
+from slack_bolt.adapter.flask import SlackRequestHandler
 
 from slack_sdk import WebClient, models
 from slack_sdk.models import views, blocks
@@ -61,22 +62,26 @@ reply_dict: dict[str, tuple[list[str],list[str]]] = {
         ["owlery hoo?", "thats my name! don't wear it out!", "hoot!", "hello!", "statically typed in python, i am."],
         ["hmm..? oh... im going back to sleep... :zzz:", "don't bother me... :zzz:"]
     ),
+    "owlrey": (
+        ["owlrey isn't my name! were you looking for a different hooting bot?", "perhaps you're looking for my friend slackbot! i'm afraid nobody here is named owlrey."],
+        ["wha? what's an owlrey..? :zzz:"]
+    )
 }
 
-app = App(logger=logging.getLogger("Owlery"),name="Owlery",token=os.environ.get("SLACK_BOT_TOKEN"))
+slackapp = App(logger=logging.getLogger("Owlery"),name="Owlery",token=os.environ.get("SLACK_BOT_TOKEN"))
 
-@app.message(re.compile(f"(<!channel>|<!subteam^{skavvy_usergroup}>)"))
+@slackapp.message(re.compile(f"(<!channel>|<!subteam^{skavvy_usergroup}>)"))
 def channel_ping_handler(say, context):
     say(":threadparrot:")
 
-@app.event({"type": "message", "subtype": "channel_join"})
+@slackapp.event({"type": "message", "subtype": "channel_join"})
 def channel_join_handler(event, say):
     if event["channel"] == skavvy_channel:
         user_id = event["user"]
         print(event)
         say(text=f"hoot! <@{user_id}> just got here, everyone say hi!", channel=event["channel"])
 
-@app.message(re.compile(r".*", flags=re.M))
+@slackapp.message(re.compile(r".*", flags=re.M))
 def message_handler(say, context):
     
     message = ''.join(context["matches"])
@@ -94,4 +99,11 @@ def message_handler(say, context):
             say(random.choice(possible_responses))
             
 
-SocketModeHandler(app).start()
+import flask
+
+app = flask.app.Flask("owlery")
+handler = SlackRequestHandler(slackapp)
+
+@app.route("/slack/events", methods=["POST"])
+def slack_events():
+    return handler.handle(flask.request)
