@@ -12,8 +12,6 @@ from slack_sdk import WebClient, models
 from slack_sdk.models import views, blocks
 from slack_sdk.models.blocks import RichTextElementParts
 
-from listeners import register_listeners
-
 logging.basicConfig(level=logging.DEBUG)
 
 # Like Slackbot Pingwords! Except, not really.
@@ -47,9 +45,6 @@ reply_dict: dict[str, tuple[list[str],list[str]]] = {
 # Initialization
 app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
 
-# Register Listeners
-register_listeners(app)
-
 from flask import Flask, request
 api = Flask(__name__)
 handler = SlackRequestHandler(app)
@@ -75,9 +70,9 @@ def message_sent_callback(client: WebClient, event: dict, logger: Logger):
         )
         return
     
-    for message in replies.reply_dict:
+    for message in reply_dict:
         print(message)
-        responses = replies.reply_dict[message]
+        responses = reply_dict[message]
         if message in event["text"]:
             if awake:
                 client.chat_postMessage(
