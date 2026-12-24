@@ -45,7 +45,7 @@ reply_dict: dict[str, tuple[list[str],list[str]]] = {
 # Initialization
 app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
 
-SocketModeHandler(app, app_token=os.environ.get("SLACK_BOT_TOKEN")).connect()
+SocketModeHandler(app).connect()
 
 @app.event("message")
 def message_sent_callback(event: dict, say):
