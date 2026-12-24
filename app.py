@@ -30,8 +30,24 @@ reply_dict: dict[str, tuple[list[str],list[str]]] = {
         ["mmmmm... your barking is too loud!", "quit doing that... :zzz:"]
     ),
     "woof": (
-        ["hoot! are you a canine of sorts?", "hoot! good boy!", "you're such a HOOT!"],
+        ["hoot! are you a canine of sorts?", "hoot! good boy!", "hoot! good boy!", "you're such a HOOT!"],
         ["mmmmm... your barking is too loud!", "quit doing that... :zzz:"]
+    ),
+    "meow": (
+        ["ohohoho! a cat!", "hello kitten!", "how cute!", "hoot! are you some kind of feline?", "ohohohoho! Hello Kitty!"],
+        ["aww, a cat... :zzz:", "a cat... how snuggly... :zzz:"]
+    ),
+    "mew": (
+        ["ohohoho! a cat!", "hello kitten!", "how cute!", "hoot! are you some kind of feline?", "ohohohoho! Hello Kitty!"],
+        ["aww, a cat... :zzz:", "a cat... how snuggly... :zzz:"]
+    ),
+    "mrauw": (
+        ["ohohoho! a cat!", "hello kitten!", "how cute!", "hoot! are you some kind of feline?", "ohohohoho! Hello Kitty!"],
+        ["aww, a cat... :zzz:", "a cat... how snuggly... :zzz:"]
+    ),
+    "purr": (
+        ["ohohoho! a cat!", "hello kitten!", "how cute!", "hoot! are you some kind of feline?", "ohohohoho! Hello Kitty!"],
+        ["aww, a cat... :zzz:", "a cat... how snuggly... :zzz:"]
     ),
     "tail": (
         ["TAIL??? as in... TAILON?? join #tailon today, i don't even CARE if it's archived by now."],
@@ -44,24 +60,38 @@ reply_dict: dict[str, tuple[list[str],list[str]]] = {
     "owlery": (
         ["owlery hoo?", "thats my name! don't wear it out!", "hoot!", "hello!", "statically typed in python, i am."],
         ["hmm..? oh... im going back to sleep... :zzz:", "don't bother me... :zzz:"]
-    )
+    ),
 }
 
 app = App(logger=logging.getLogger("Owlery"),name="Owlery",token=os.environ.get("SLACK_BOT_TOKEN"))
 
-@app.message(re.compile(r".*"))
+@app.message(re.compile(f"(<!channel>|<!subteam^{skavvy_usergroup}>)"))
+def channel_ping_handler(say, context):
+    say(":threadparrot:")
+
+@app.event({"type": "message", "subtype": "channel_join"})
+def channel_join_handler(event, say):
+    if event["channel"] == skavvy_channel:
+        user_id = event["user"]
+        print(event)
+        say(text=f"hoot! <@{user_id}> just got here, everyone say hi!", channel=event["channel"])
+
+@app.message(re.compile(r".*", flags=re.M))
 def message_handler(say, context):
-    sleeping: bool    = datetime.datetime.now().hour < 22 and datetime.datetime.now().hour > 6
-    message: str      = '\n'.join(context["matches"])
-    user_id: str      = context["user_id"]
-    client: WebClient = context["client"]
     
-    for try_message in reply_dict:
-        responses = reply_dict[try_message]
-        if try_message == message:
+    message = ''.join(context["matches"])
+    sleeping = 5 < datetime.datetime.now().hour < 23
+    
+    for trigger in reply_dict:
+        if trigger in message:
+            possible_responses = None
+            
             if not sleeping:
-                say(responses[0])
+                possible_responses = reply_dict[trigger][1]
             else:
-                say(responses[1])
+                possible_responses = reply_dict[trigger][0]
+            
+            say(random.choice(possible_responses))
+            
 
 SocketModeHandler(app).start()
