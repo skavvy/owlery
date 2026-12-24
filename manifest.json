@@ -17,13 +17,7 @@
       "always_online": true
     },
     "shortcuts": [],
-    "slash_commands": [
-      {
-        "command": "/owlery-thread",
-        "description": "Make a new thread with Owlery.",
-        "should_escape": false
-      }
-    ]
+    "slash_commands": []
   },
   "oauth_config": {
     "scopes": {
