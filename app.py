@@ -6,7 +6,7 @@ import logging
 from logging import Logger
 
 from slack_bolt import App
-from slack_bolt.adapter.flask import SlackRequestHandler
+from slack_bolt.adapter.socket_mode import SocketModeHandler
 
 from slack_sdk import WebClient, models
 from slack_sdk.models import views, blocks
@@ -45,13 +45,7 @@ reply_dict: dict[str, tuple[list[str],list[str]]] = {
 # Initialization
 app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
 
-from flask import Flask, request
-api = Flask(__name__)
-handler = SlackRequestHandler(app)
-
-@api.route("/slack/events", methods=["POST"])
-def slack_events():
-    return handler.handle(request)
+SocketModeHandler(app, app_token=os.environ.get("SLACK_BOT_TOKEN")).connect()
 
 @app.event("message")
 def message_sent_callback(client: WebClient, event: dict, logger: Logger):
