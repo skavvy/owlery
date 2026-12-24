@@ -15,9 +15,9 @@ app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
 register_listeners(app)
 
 from flask import Flask, request
-flask_app = Flask(__name__)
+api = Flask(__name__)
 handler = SlackRequestHandler(app)
 
-@flask_app.route("/slack/events", methods=["POST"])
+@api.route("/slack/events", methods=["POST"])
 def slack_events():
     return handler.handle(request)
