@@ -48,7 +48,7 @@ app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
 SocketModeHandler(app, app_token=os.environ.get("SLACK_BOT_TOKEN")).connect()
 
 @app.event("message")
-def message_sent_callback(client: WebClient, event: dict, logger: Logger):
+def message_sent_callback(event: dict, say):
     if event["channel_type"] != "channel":
         return
     
@@ -58,7 +58,7 @@ def message_sent_callback(client: WebClient, event: dict, logger: Logger):
     awake = (now.hour < 22) and (now.hour > 6)
     
     if "<!channel>" in event["text"] or "<!subteam^S0CRBRKJ2B1>" in event["text"]:
-        client.chat_postMessage(
+        say(
             channel=channel,
             text=":threadparrot:"
         )
@@ -69,14 +69,14 @@ def message_sent_callback(client: WebClient, event: dict, logger: Logger):
         responses = reply_dict[message]
         if message in event["text"]:
             if awake:
-                client.chat_postMessage(
+                say(
                     channel=channel,
                     text=random.choice(responses[0])
                 )
             else:
                 if responses[1] == [""]:
                     continue
-                client.chat_postMessage(
+                say(
                     channel=channel,
                     text=random.choice(responses[1])
                 )
